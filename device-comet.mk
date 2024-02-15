@@ -16,23 +16,42 @@
 
 TARGET_KERNEL_DIR ?= device/google/comet-kernel
 TARGET_BOARD_KERNEL_HEADERS := device/google/comet-kernel/kernel-headers
+TARGET_RECOVERY_DEFAULT_ROTATION := ROTATION_RIGHT
+
+ifneq (,$(filter userdebug eng, $(TARGET_BUILD_VARIANT)))
+    USE_UWBFIELDTESTQM := true
+endif
+ifeq ($(filter factory_comet, $(TARGET_PRODUCT)),)
+    include device/google/comet/uwb/uwb_calibration.mk
+endif
 
 $(call inherit-product-if-exists, vendor/google_devices/comet/prebuilts/device-vendor-comet.mk)
-$(call inherit-product-if-exists, vendor/google_devices/zuma/prebuilts/device-vendor.mk)
-$(call inherit-product-if-exists, vendor/google_devices/zuma/proprietary/device-vendor.mk)
+$(call inherit-product-if-exists, vendor/google_devices/zumapro/prebuilts/device-vendor.mk)
+$(call inherit-product-if-exists, vendor/google_devices/zumapro/proprietary/device-vendor.mk)
+$(call inherit-product-if-exists, vendor/google_devices/comet/proprietary/WallpapersComet.mk)
 $(call inherit-product-if-exists, vendor/google_devices/comet/proprietary/comet/device-vendor-comet.mk)
+$(call inherit-product-if-exists, vendor/qorvo/uwb/qm35-hal/Device.mk)
 
-include device/google/zuma/device-shipping-common.mk
+DEVICE_PACKAGE_OVERLAYS += device/google/comet/comet/overlay
+
+ifeq ($(RELEASE_PIXEL_AIDL_AUDIO_HAL),true)
+USE_AUDIO_HAL_AIDL := true
+endif
+
 include device/google/comet/audio/comet/audio-tables.mk
+include device/google/zumapro/device-shipping-common.mk
 include hardware/google/pixel/vibrator/cs40l26/device.mk
 include device/google/gs-common/bcmbt/bluetooth.mk
-include device/google/gs-common/touch/gti/gti.mk
+include device/google/gs-common/touch/gti/gti_dual.mk
+include device/google/gs-common/touch/syna/syna19.mk
 include device/google/gs-common/display/dump_second_display.mk
 
 # go/lyric-soong-variables
-$(call soong_config_set,lyric,camera_hardware,shiba)
-$(call soong_config_set,lyric,tuning_product,ripcurrent)
-$(call soong_config_set,google3a_config,target_device,shiba)
+$(call soong_config_set,lyric,camera_hardware,comet)
+$(call soong_config_set,lyric,tuning_product,comet)
+$(call soong_config_set,google3a_config,target_device,comet)
+
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES += ro.surface_flinger.ignore_hdr_camera_layers=true
 
 # Init files
 PRODUCT_COPY_FILES += \
@@ -42,13 +61,39 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
         device/google/comet/conf/init.recovery.device.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.comet.rc
 
-# insmod files
+# Display brightness curve
 PRODUCT_COPY_FILES += \
-	device/google/comet/init.insmod.comet.cfg:$(TARGET_COPY_OUT_VENDOR)/etc/init.insmod.comet.cfg
+	device/google/comet/comet/panel_config_google-ct3a_cal0.pb:$(TARGET_COPY_OUT_VENDOR)/etc/panel_config_google-ct3a_cal0.pb \
+	device/google/comet/comet/panel_config_google-ct3b_cal0.pb:$(TARGET_COPY_OUT_VENDOR)/etc/panel_config_google-ct3b_cal0.pb \
+	device/google/comet/comet/panel_config_google-ct3c_cal1.pb:$(TARGET_COPY_OUT_VENDOR)/etc/panel_config_google-ct3c_cal1.pb \
+	device/google/comet/comet/panel_config_google-ct3d_cal1.pb:$(TARGET_COPY_OUT_VENDOR)/etc/panel_config_google-ct3d_cal1.pb \
+        device/google/comet/comet/panel_config_google-ct3e_cal1.pb:$(TARGET_COPY_OUT_VENDOR)/etc/panel_config_google-ct3e_cal1.pb
 
-# Camera
+ifeq ($(filter factory_comet, $(TARGET_PRODUCT)),)
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES += ro.vendor.primarydisplay.vrr.enabled=true
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES += ro.vendor.primarydisplay.vrr.expected_present.headsup_ns=30000000
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES += ro.vendor.primarydisplay.vrr.expected_present.timeout_ns=500000000
+endif
+
+PRODUCT_VENDOR_PROPERTIES += \
+    vendor.primarydisplay.op.hs_hz=120 \
+    vendor.primarydisplay.op.ns_hz=60
+
+PRODUCT_PROPERTY_OVERRIDES += \
+	vendor.camera.debug.enable_software_post_sharpen_node=false
+
+# Display Config
 PRODUCT_COPY_FILES += \
-	device/google/comet/media_profiles_comet.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_profiles_V1_0.xml
+        device/google/comet/display/display_colordata_cal1.pb:$(TARGET_COPY_OUT_VENDOR)/etc/display_colordata_cal1.pb
+
+# Coex Config
+PRODUCT_SOONG_NAMESPACES += device/google/comet/radio/coex
+PRODUCT_PACKAGES += \
+		display_secondary_mipi_coex_table \
+		camera_front_inner_mipi_coex_table \
+		camera_front_outer_mipi_coex_table \
+		camera_rear_tele_mipi_coex_table \
+		camera_rear_wide_mipi_coex_table
 
 # NFC
 PRODUCT_COPY_FILES += \
@@ -61,25 +106,32 @@ PRODUCT_COPY_FILES += \
 	device/google/comet/nfc/libnfc-nci.conf:$(TARGET_COPY_OUT_PRODUCT)/etc/libnfc-nci.conf
 
 PRODUCT_PACKAGES += \
-	NfcNci \
+	$(RELEASE_PACKAGE_NFC_STACK) \
 	Tag \
-	android.hardware.nfc-service.st
+	android.hardware.nfc-service.st \
+	NfcOverlayComet
 
 # SecureElement
 PRODUCT_PACKAGES += \
-	android.hardware.secure_element@1.2-service-gto
+	android.hardware.secure_element-service.thales
 
 PRODUCT_COPY_FILES += \
 	frameworks/native/data/etc/android.hardware.se.omapi.ese.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.se.omapi.ese.xml \
 	frameworks/native/data/etc/android.hardware.se.omapi.uicc.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.se.omapi.uicc.xml \
 	device/google/comet/nfc/libse-gto-hal.conf:$(TARGET_COPY_OUT_VENDOR)/etc/libse-gto-hal.conf
 
-DEVICE_MANIFEST_FILE += \
-	device/google/comet/nfc/manifest_se.xml
-
 # Thermal Config
+ifeq (,$(TARGET_VENDOR_THERMAL_CONFIG_PATH))
+TARGET_VENDOR_THERMAL_CONFIG_PATH := device/google/comet/thermal
+endif
+
 PRODUCT_COPY_FILES += \
-	device/google/comet/thermal_info_config_comet.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
+	$(TARGET_VENDOR_THERMAL_CONFIG_PATH)/thermal_info_config_charge_comet.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config_charge.json \
+	$(TARGET_VENDOR_THERMAL_CONFIG_PATH)/thermal_info_config_comet.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json \
+	$(TARGET_VENDOR_THERMAL_CONFIG_PATH)/thermal_info_config_backup_comet.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config_backup.json \
+
+PRODUCT_PACKAGES += \
+	init_thermal_config
 
 # Power HAL config
 PRODUCT_COPY_FILES += \
@@ -92,6 +144,18 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.bluetooth.a2dp_offload.supported=true \
     persist.bluetooth.a2dp_offload.disabled=false \
     persist.bluetooth.a2dp_offload.cap=sbc-aac-aptx-aptxhd-ldac
+
+# Bluetooth Tx power caps
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/bluetooth/bluetooth_power_limits_comet.csv:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_power_limits.csv \
+    $(LOCAL_PATH)/bluetooth/bluetooth_power_limits_comet_CA.csv:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_power_limits_CA.csv \
+    $(LOCAL_PATH)/bluetooth/bluetooth_power_limits_comet_CE.csv:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_power_limits_CE.csv \
+    $(LOCAL_PATH)/bluetooth/bluetooth_power_limits_comet_US.csv:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_power_limits_US.csv
+
+# DCK properties based on target
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.gms.dck.eligible_wcc=3 \
+    ro.gms.dck.se_capability=1
 
 # Bluetooth hci_inject test tool
 PRODUCT_PACKAGES_DEBUG += \
@@ -109,16 +173,33 @@ PRODUCT_PACKAGES_DEBUG += \
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.bluetooth.a2dp_aac.vbr_supported=true
 
-# TODO b/261526478 remove after BT/WiFi codex device exists
-# Bluetooth does not open BT/WiFi codex device before WiFi bringup
-BLUETOOTH_SKIP_COEX_DEVICE := true
-# Inject soong bluetooth configurations
-$(call soong_config_set,bluetooth,bluetooth_skip_coex_device,$(BLUETOOTH_SKIP_COEX_DEVICE))
+# Bluetooth Super Wide Band
+PRODUCT_PRODUCT_PROPERTIES += \
+    bluetooth.hfp.swb.supported=true
+
+# POF
+PRODUCT_PRODUCT_PROPERTIES += \
+    ro.bluetooth.finder.supported=true
 
 # Spatial Audio
 PRODUCT_PACKAGES += \
 	libspatialaudio \
 	librondo
+
+# declare use of spatial audio
+PRODUCT_PROPERTY_OVERRIDES += \
+       ro.audio.spatializer_enabled=true \
+       ro.audio.spatializer_transaural_enabled_default=false \
+       persist.vendor.audio.spatializer.speaker_enabled=true
+
+# Sound Dose
+PRODUCT_PACKAGES += \
+	android.hardware.audio.sounddose-vendor-impl \
+	audio_sounddose_aoc
+
+# Audio CCA property
+PRODUCT_PROPERTY_OVERRIDES += \
+	persist.vendor.audio.cca.enabled=false
 
 # Keymaster HAL
 #LOCAL_KEYMASTER_PRODUCT_PACKAGE ?= android.hardware.keymaster@4.1-service
@@ -157,29 +238,50 @@ PRODUCT_SOONG_NAMESPACES += \
 # WiFi Overlay
 PRODUCT_PACKAGES += \
 	WifiOverlay2024Mid_CT3 \
-	PixelWifiOverlay2023
+	PixelWifiOverlay2024
+
+# GRil Overlay
+PRODUCT_PACKAGES += \
+	GRilServiceOverlay_CT3
+
+# Graphics
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES += debug.sf.set_idle_timer_ms_4619827677550801152=80
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES += debug.sf.support_kernel_idle_timer_4619827677550801152=true
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES += debug.sf.set_idle_timer_ms_4619827677550801153=1500
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES += debug.sf.support_kernel_idle_timer_4619827677550801153=false
 
 # Trusty liboemcrypto.so
 PRODUCT_SOONG_NAMESPACES += vendor/google_devices/comet/prebuilts
 
+# UWB
+PRODUCT_SOONG_NAMESPACES += \
+    device/google/comet/uwb
+
 # Location
-PRODUCT_COPY_FILES += \
-       device/google/comet/location/gps.cer:$(TARGET_COPY_OUT_VENDOR)/etc/gnss/gps.cer
+# iGNSS
+include device/google/gs-common/gps/lsi/s5400.mk
+# gps.cfg
+PRODUCT_SOONG_NAMESPACES += device/google/comet/location
+$(call soong_config_set, gpssdk, buildtype, $(TARGET_BUILD_VARIANT))
+PRODUCT_PACKAGES += gps.cfg
+# eGNSS
+# SDK build system
+$(call soong_config_set, include_libsitril_gps_wifi, board_without_radio, $(BOARD_WITHOUT_RADIO))
+include device/google/gs-common/gps/brcm/device.mk
+PRODUCT_SOONG_NAMESPACES += device/google/comet/location
+SOONG_CONFIG_NAMESPACES += gpssdk
+SOONG_CONFIG_gpssdk += gpsconf
+SOONG_CONFIG_gpssdk_gpsconf ?= $(TARGET_BUILD_VARIANT)
+PRODUCT_PACKAGES += \
+	gps.cer \
+	gps.xml \
+	scd.conf \
+	lhd.conf
 
-ifneq (,$(filter userdebug eng, $(TARGET_BUILD_VARIANT)))
-        PRODUCT_COPY_FILES += \
-		device/google/comet/location/lhd.conf:$(TARGET_COPY_OUT_VENDOR)/etc/gnss/lhd.conf \
-		device/google/comet/location/scd.conf:$(TARGET_COPY_OUT_VENDOR)/etc/gnss/scd.conf \
-		device/google/comet/location/gps.xml:$(TARGET_COPY_OUT_VENDOR)/etc/gnss/gps.xml
-else
-        PRODUCT_COPY_FILES += \
-		device/google/comet/location/lhd_user.conf:$(TARGET_COPY_OUT_VENDOR)/etc/gnss/lhd.conf \
-		device/google/comet/location/scd_user.conf:$(TARGET_COPY_OUT_VENDOR)/etc/gnss/scd.conf \
-		device/google/comet/location/gps_user.xml:$(TARGET_COPY_OUT_VENDOR)/etc/gnss/gps.xml
-endif
-
-# include GNSSD
-include device/google/comet/location/gnssd/device-gnss.mk
+# Display
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
+	vendor.display.lbe.supported=1 \
+	vendor.display.async_off.supported=true
 
 # Install product specific framework compatibility matrix
 DEVICE_PRODUCT_COMPATIBILITY_MATRIX_FILE += device/google/comet/device_framework_matrix_product.xml
@@ -194,7 +296,78 @@ PRODUCT_VENDOR_PROPERTIES += \
     persist.vendor.udfps.als_feed_forward_supported=true \
     persist.vendor.udfps.lhbm_controlled_in_hal_supported=true
 
-# Camera
-# Disable camera DPM
-PRODUCT_PROPERTY_OVERRIDES += \
-    vendor.camera.debug.force_dpm_on=0
+# Camera Vendor property
+PRODUCT_VENDOR_PROPERTIES += \
+    persist.vendor.camera.front_720P_always_binning=true
+
+# OIS with system imu
+PRODUCT_VENDOR_PROPERTIES += \
+    persist.vendor.camera.ois_with_system_imu=true
+
+# Haptics
+# Placeholders for updates later, need to update:
+# remove ro.vendor.vibrator.hal.dbc.enable (needed for setting pm.activetimeout)
+# remove pm.activetimeout
+# ro.vendor.vibrator.hal.loc.coeff.folded currently unused
+ACTUATOR_MODEL := luxshare_ict_081545
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.vendor.vibrator.hal.chirp.enabled=1 \
+    ro.vendor.vibrator.hal.device.mass=0.2605 \
+    ro.vendor.vibrator.hal.loc.coeff.folded=3.15 \
+    ro.vendor.vibrator.hal.loc.coeff=2.58 \
+    ro.vendor.vibrator.hal.dbc.enable=1 \
+    ro.vendor.vibrator.hal.pm.activetimeout=5
+
+# Hinge angle sensor
+PRODUCT_COPY_FILES += \
+	frameworks/native/data/etc/android.hardware.sensor.hinge_angle.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.hinge_angle.xml
+
+# Keyboard height ratio and bottom padding in dp for portrait mode
+PRODUCT_PRODUCT_PROPERTIES += \
+          ro.com.google.ime.kb_pad_port_b=11.2 \
+          ro.com.google.ime.height_ratio=1.18
+
+
+# Bluetooth LE Audio
+# Unicast
+PRODUCT_PRODUCT_PROPERTIES += \
+        bluetooth.profile.bap.unicast.client.enabled=true \
+        bluetooth.profile.csip.set_coordinator.enabled=true \
+        bluetooth.profile.hap.client.enabled=true \
+        bluetooth.profile.mcp.server.enabled=true \
+        bluetooth.profile.ccp.server.enabled=true \
+        bluetooth.profile.vcp.controller.enabled=true
+
+# LE Audio switcher in developer options
+PRODUCT_PRODUCT_PROPERTIES += \
+        ro.bluetooth.leaudio_switcher.supported=true \
+
+# Enable hardware offloading
+PRODUCT_PRODUCT_PROPERTIES += \
+        ro.bluetooth.leaudio_offload.supported=true \
+        persist.bluetooth.leaudio_offload.disabled=false
+
+# Bluetooth LE Audio CIS handover to SCO
+# Set the property only for the controller couldn't support CIS/SCO simultaneously. More detailed in
+# b/242908683.
+PRODUCT_PRODUCT_PROPERTIES += \
+        persist.bluetooth.leaudio.notify.idle.during.call=true
+
+# LE Audio Offload Capabilities setting
+PRODUCT_COPY_FILES += \
+    device/google/caimito/bluetooth/le_audio_codec_capabilities.xml:$(TARGET_COPY_OUT_VENDOR)/etc/le_audio_codec_capabilities.xml
+
+# Disable LE Audio dual mic SWB call support
+# This may depend on the BT controller capability or the launch strategy
+# For example, P22 BT chip is not able to support 32k dual mic
+# P23a disabled the 32k dual mic as it is not in the phase 2 launch plan
+PRODUCT_PRODUCT_PROPERTIES += \
+    bluetooth.leaudio.dual_bidirection_swb.supported=true
+
+# LE Audio Unicast Allowlist
+PRODUCT_PRODUCT_PROPERTIES += \
+    persist.bluetooth.leaudio.allow_list=SM-R510
+
+# Exynos RIL and telephony
+# Support RIL Domain-selection
+SUPPORT_RIL_DOMAIN_SELECTION := true
