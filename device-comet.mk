@@ -28,9 +28,13 @@ endif
 $(call inherit-product-if-exists, vendor/google_devices/comet/prebuilts/device-vendor-comet.mk)
 $(call inherit-product-if-exists, vendor/google_devices/zumapro/prebuilts/device-vendor.mk)
 $(call inherit-product-if-exists, vendor/google_devices/zumapro/proprietary/device-vendor.mk)
-$(call inherit-product-if-exists, vendor/google_devices/comet/proprietary/WallpapersComet.mk)
+$(call inherit-product-if-exists, vendor/google_devices/comet/proprietary/device-vendor.mk)
 $(call inherit-product-if-exists, vendor/google_devices/comet/proprietary/comet/device-vendor-comet.mk)
 $(call inherit-product-if-exists, vendor/qorvo/uwb/qm35-hal/Device.mk)
+
+ifeq ($(filter factory_comet, $(TARGET_PRODUCT)),)
+    $(call inherit-product-if-exists, vendor/google_devices/comet/proprietary/WallpapersComet.mk)
+endif
 
 DEVICE_PACKAGE_OVERLAYS += device/google/comet/comet/overlay
 
@@ -192,6 +196,10 @@ PRODUCT_PROPERTY_OVERRIDES += \
        ro.audio.spatializer_transaural_enabled_default=false \
        persist.vendor.audio.spatializer.speaker_enabled=true
 
+# declare use of stereo spatialization
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.audio.stereo_spatialization_enabled=true
+
 # Sound Dose
 PRODUCT_PACKAGES += \
 	android.hardware.audio.sounddose-vendor-impl \
@@ -244,6 +252,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
 	GRilServiceOverlay_CT3
 
+# Settings Overlay
+PRODUCT_PACKAGES += \
+    SettingsCometOverlay
+
 # Graphics
 PRODUCT_DEFAULT_PROPERTY_OVERRIDES += debug.sf.set_idle_timer_ms_4619827677550801152=80
 PRODUCT_DEFAULT_PROPERTY_OVERRIDES += debug.sf.support_kernel_idle_timer_4619827677550801152=true
@@ -287,9 +299,7 @@ PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
 DEVICE_PRODUCT_COMPATIBILITY_MATRIX_FILE += device/google/comet/device_framework_matrix_product.xml
 
 
-# Set zram size
 PRODUCT_VENDOR_PROPERTIES += \
-	vendor.zram.size=3g \
 	persist.device_config.configuration.disable_rescue_party=true
 
 PRODUCT_VENDOR_PROPERTIES += \
