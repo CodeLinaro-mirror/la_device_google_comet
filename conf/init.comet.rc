@@ -103,6 +103,7 @@ on fs
     chown system system /sys/devices/platform/exynos-drm/secondary-panel/panel_idle
     chown system system /sys/devices/platform/exynos-drm/secondary-panel/panel_need_handle_idle_exit
     chown system system /sys/devices/platform/exynos-drm/secondary-panel/op_hz
+    chown system system /sys/devices/platform/exynos-drm/secondary-panel/power_state
     chown system system /sys/class/dqe1/atc/ambient_light
     chown system system /sys/class/dqe1/atc/st
     chown system system /sys/class/dqe1/atc/en
@@ -145,3 +146,9 @@ on property:sys.boot_completed=1
     chmod 660 /dev/touch_offload
     chmod 660 /dev/touch_offload_outer
     start twoshay
+
+# For Japan sku, always enforce camera shutter sound
+# Since this property is read by the audio server in system service,
+# it should be written by the system init.
+on property:ro.boot.hardware.sku=GC15S
+    setprop audio.camerasound.force true
