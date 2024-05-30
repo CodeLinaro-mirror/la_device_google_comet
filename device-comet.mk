@@ -261,7 +261,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
 # HdMic Audio
 PRODUCT_SOONG_NAMESPACES += device/google/comet/audio/comet/prebuilt/libspeechenhancer
 PRODUCT_PROPERTY_OVERRIDES += \
-    persist.vendor.audio.hdmic.version=1
+    persist.vendor.app.audio.gsenet.version=1
 PRODUCT_PACKAGES += \
     libspeechenhancer
 
@@ -360,6 +360,10 @@ PRODUCT_VENDOR_PROPERTIES += \
 PRODUCT_VENDOR_PROPERTIES += \
     persist.vendor.udfps.als_feed_forward_supported=true \
     persist.vendor.udfps.lhbm_controlled_in_hal_supported=true
+
+# Allow external binning setting
+PRODUCT_VENDOR_PROPERTIES += \
+    persist.vendor.camera.allow_external_binning_setting=true
 
 # Camera Vendor property
 PRODUCT_VENDOR_PROPERTIES += \
