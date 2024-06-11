@@ -14,9 +14,9 @@
 # limitations under the License.
 #
 
-TARGET_LINUX_KERNEL_VERSION := 5.15
+TARGET_LINUX_KERNEL_VERSION := 6.1
 
-$(call inherit-product, device/google/zuma/factory_common.mk)
+$(call inherit-product, device/google/zumapro/factory_common.mk)
 $(call inherit-product, device/google/comet/device-comet.mk)
 include device/google/comet/audio/comet/factory-audio-tables.mk
 
@@ -29,3 +29,24 @@ PRODUCT_MANUFACTURER := Google
 # default BDADDR for EVB only
 PRODUCT_PROPERTY_OVERRIDES += \
 	ro.vendor.bluetooth.evb_bdaddr="22:22:22:33:44:55"
+
+# Location
+PRODUCT_PACKAGES += \
+	sctd \
+	spad \
+	swcnd \
+	libmptool_json \
+	libmptool_log \
+	libmptool_utils \
+	sctd.json \
+	spad.json \
+	swcnd.json \
+	android.hardware.gnss@2.1-impl
+
+# Factory binary of camera
+PRODUCT_PACKAGES += fatp_ct3_wide_hat_tool fatp_ct3_tele_hat_tool fatp_ct3_ultrawide_hat_tool
+
+PRODUCT_WITHOUT_TTS_VOICE_PACKS := true
+
+# preloaded_nanoapps.json
+PRODUCT_SOONG_NAMESPACES += vendor/google_contexthub/devices/factory
