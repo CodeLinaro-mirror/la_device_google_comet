@@ -69,8 +69,15 @@ include device/google/gs-common/touch/gti/predump_gti_dual.mk
 include device/google/gs-common/display/dump_second_display.mk
 
 # Increment the SVN for any official public releases
+ifdef RELEASE_SVN_COMET
+TARGET_SVN ?= $(RELEASE_SVN_COMET)
+else
+# Set this for older releases that don't use build flag
+TARGET_SVN ?= 04
+endif
+
 PRODUCT_VENDOR_PROPERTIES += \
-    ro.vendor.build.svn=1
+    ro.vendor.build.svn=$(TARGET_SVN)
 
 # go/lyric-soong-variables
 $(call soong_config_set,lyric,camera_hardware,comet)
@@ -490,9 +497,18 @@ PRODUCT_PRODUCT_PROPERTIES += \
 # Thread HAL
 ifneq (,$(filter userdebug eng, $(TARGET_BUILD_VARIANT)))
 PRODUCT_PACKAGES += \
-   com.google.comet.hardware.threadnetwork
+   com.google.comet.hardware.threadnetwork \
+   ThreadNetworkDemoApp
 endif
 
 # Camera concurrent foldable dual front feature support
 PRODUCT_PACKAGES += \
     concurrent_foldable_dual_front_xml
+
+# Bluetooth device id
+PRODUCT_PRODUCT_PROPERTIES += \
+    bluetooth.device_id.product_id=20499
+
+# Set support for LEA multicodec
+PRODUCT_PRODUCT_PROPERTIES +=\
+    bluetooth.core.le_audio.codec_extension_aidl.enabled=true
