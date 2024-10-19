@@ -401,8 +401,8 @@ PRODUCT_VENDOR_PROPERTIES += \
 PRODUCT_VENDOR_PROPERTIES += \
     persist.vendor.camera.exif_reveal_make_model=true
 
-# Media Performance Class 15
-PRODUCT_PRODUCT_PROPERTIES += ro.odm.build.media_performance_class=35
+# Media Performance Class 14
+PRODUCT_PRODUCT_PROPERTIES += ro.odm.build.media_performance_class=34
 
 # OIS with system imu
 PRODUCT_VENDOR_PROPERTIES += \
@@ -488,6 +488,8 @@ PRODUCT_PRODUCT_PROPERTIES += \
 # LE Audio Unicast Allowlist
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.bluetooth.leaudio.allow_list=SM-R510,WF-1000XM5
+
+SUPPORT_VENDOR_SATELLITE_SERVICE := true
 
 # Telephony Satellite Feature
 PRODUCT_COPY_FILES += \
